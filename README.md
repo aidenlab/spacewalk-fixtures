@@ -7,14 +7,22 @@ dropdown.
 These were previously served from Dropbox, which is not a CDN: it adds a per-request
 redirect and serves from a far origin with no edge caching, so the HDF5 indexed reader's
 many small HTTP Range requests took ~minutes per file. They are now served via
-[jsDelivr](https://www.jsdelivr.com/) straight from this repo — a real CDN with HTTP/2,
-range support, and immutable edge caching:
+**`raw.githubusercontent.com`** (Fastly-fronted, HTTP/2, range support, CORS `*`):
 
 ```
-https://cdn.jsdelivr.net/gh/aidenlab/spacewalk-fixtures@<tag>/<file>.sw
+https://raw.githubusercontent.com/aidenlab/spacewalk-fixtures/<tag>/<file>.sw
 ```
 
-Pin a tag (not a branch) so jsDelivr caches the asset immutably.
+Pin a tag (e.g. `v1.0.0`), not a branch, for stable content.
+
+### Do NOT use jsDelivr for these files
+
+jsDelivr (`cdn.jsdelivr.net/gh/...`) **corrupts HDF5 range reads**: it Brotli-compresses
+`application/octet-stream` on the fly, so a browser's `Range` request (with the usual
+`Accept-Encoding: br`) returns *compressed* bytes — the HDF5 reader then sees a bad
+signature ("Incorrect file signature"). `raw.githubusercontent.com` does not compress,
+so byte-range reads are exact. (A future CDN move should be to S3 / Cloudflare R2, which
+also don't compress and let you configure caching/CORS — not jsDelivr.)
 
 ## Files
 
